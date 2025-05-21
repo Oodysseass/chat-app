@@ -7,15 +7,19 @@ export class Client {
   address: string | undefined
   port: number | undefined
   clientManager: ClientManager
+  id: number
+  nickname: string
 
-  constructor(socket: net.Socket, clientManager: ClientManager) {
-    this.socket = socket;
-    this.address = socket.remoteAddress;
-    this.port = socket.remotePort;
+  constructor(socket: net.Socket, id: number, clientManager: ClientManager) {
+    this.socket = socket
+    this.address = socket.remoteAddress
+    this.port = socket.remotePort
     this.clientManager = clientManager
+    this.id = id
+    this.nickname = `User${this.id}`
 
     this.log('Client connected')
-    this.clientManager.addClient(this)
+    this.socket.write(`Welcome, ${this.nickname}\n`)
 
     socket.on('close', () => {
       this.log('Client disconnected')
@@ -26,9 +30,9 @@ export class Client {
   }
 
   handleMsg(msg: string) {
-    this.buffer += msg;
+    this.buffer += msg
 
-    let messages = this.buffer.split('\n');
+    let messages = this.buffer.split('\n')
 
     while (messages.length > 1) {
       let message = messages.shift() ?? '';
