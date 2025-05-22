@@ -1,13 +1,13 @@
-export const handleRequest = (req: string): string[] => {
-    const [type, msg] = req.split(' ')
-    switch(type) {
-        case '/nick':
-            if (!msg) {
-                throw Error('Expected a nickname to set')
-            }
-            return [type, msg]
-        default:
-            break;
+import { type CommandPayload } from "./types"
+
+export const handleRequest = (req: string): CommandPayload => {
+    if (req[0] === '/') {
+        const reqPayload = req.split(' ')
+        if (reqPayload.length < 2) {
+            console.log("Ill-formatted command")
+        } else {
+            return { name: reqPayload[0] ?? '', args: reqPayload.slice(1) }
+        }
     }
-    return ['', '']
+    return { name: '', args: [req]}
 }
