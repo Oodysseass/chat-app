@@ -2,12 +2,17 @@ import net from 'net'
 import { Client } from './client'
 import { handleRequest } from './router'
 import { formatChat, formatSystem } from './formatter'
-import { type CommandPayload } from './types'
+import { type CommandPayload, type ChatState } from './types'
 import { handleNickname } from './commands'
+import { saveState } from './persistence'
 
 export class ClientManager {
     clients: Client[] = []
     nextId: number = 0
+
+    constructor(state: ChatState) {
+        this.nextId = state.nextId
+    }
 
     addClient(socket: net.Socket) {
         const id = this.nextId++
@@ -18,15 +23,20 @@ export class ClientManager {
         this.clients = this.clients.filter(c => c.socket !== client.socket)
     }
 
+    updateClient(client: Client) {
+        this.clients = this.clients.map(c => c.socket === client.socket ? client : c)
+    }
+
     handleMessage(sender: Client, message: string) {
         const command: CommandPayload = handleRequest(message)
 
         switch(command.name) {
             case '/nick':
-                if (typeof command.args[0] === 'undefined') {
-                    console.log(`Received command "/nick" but received "undefined"`)
-                }
-                handleNickname(sender, command.args[0] ?? " ", this)
+                if (handleNickname(sender, command.args[0], this))
+                    saveState({ nextId: this.nextId })
+                break;
+            case 'error':
+                sender.socket.write(formatSystem(`Error: ${command.args.join(' ')}`))
                 break;
             default:
                 this.clientBroadcast(sender, command.args.join(' '))

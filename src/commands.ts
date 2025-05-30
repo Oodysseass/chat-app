@@ -1,21 +1,36 @@
 import { Client } from './client'
 import { ClientManager } from './clientmanager'
+import { formatSystem } from './formatter'
 
-export const handleNickname = (sender: Client, nickname: string, clientManager: ClientManager): void => {
+export const handleNickname = (sender: Client, nickname: string | undefined, clientManager: ClientManager): boolean => {
+    if (typeof nickname === 'undefined') {
+        console.error(`Received command "/nick" but did not receive new nickname`)
+        sender.socket.write(formatSystem(`Received command "/nick" but did not receive new nickname`))
+        return false
+    }
+
+    if (nickname.length < 1) {
+        console.error(`Received command "/nick" but received empty nickname`)
+        sender.socket.write(formatSystem(`Nickname cannot be empty`))
+        return false
+    }
+
     if (clientManager.isNicknameTaken(nickname)) {
-        sender.socket.write(`Nickname "${nickname}" is already in use\n`)
-        return
+        sender.socket.write(formatSystem(`Nickname "${nickname}" is already in use`))
+        return false
     }
 
     let client = clientManager.findClientBySocket(sender.socket)
     if (client) {
         const prevNickname = client.nickname
         client.nickname = nickname
-        clientManager.clients = client.clientManager.clients.map(c => {
-            return c.socket === client.socket ? client : c
-        })
-        clientManager.systemBroadcast(`${prevNickname} is now known as ${client.nickname}`)
+        clientManager.updateClient(client)
+        client.socket.write(formatSystem(`You are now known as ${client.nickname}`))
+        clientManager.clientBroadcast(client, `${prevNickname} is now known as ${client.nickname}`)
     } else {
-        console.log(`Received nickname request from ${sender.nickname} but could not fight client`)
+        console.error(`Received nickname request from ${sender.nickname} but could not fight client`)
+        return false
     }
+
+    return true
 }

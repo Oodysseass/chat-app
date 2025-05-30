@@ -1,9 +1,11 @@
 import net from 'net'
 import { ClientManager } from './clientmanager'
+import { loadState } from './persistence';
 
 const PORT = process.env.PORT || 8080
 
-const clientManager = new ClientManager();
+const state = await loadState()
+const clientManager = new ClientManager(state);
 
 const server = net.createServer((socket) => {
 	clientManager.addClient(socket)

@@ -4,7 +4,7 @@ export const handleRequest = (req: string): CommandPayload => {
     if (req[0] === '/') {
         const reqPayload = req.split(' ')
         if (reqPayload.length < 2) {
-            console.log("Ill-formatted command")
+            return { name: 'error', args: reqPayload }
         } else {
             return { name: reqPayload[0] ?? '', args: reqPayload.slice(1) }
         }
