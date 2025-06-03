@@ -1,6 +1,7 @@
 export enum Command {
     nick = 'nick',
     login = 'login',
+    quit = 'quit'
 }
 
 export interface CommandPayload {

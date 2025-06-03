@@ -5,6 +5,7 @@ import { formatChat, formatSystem } from './formatter'
 import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from './types'
 import { handleNickname } from './commands/nick'
 import { handleLogin } from './commands/login'
+import { handleQuit } from './commands/quit'
 import { saveState } from './persistence'
 
 export class ClientManager {
@@ -65,6 +66,9 @@ export class ClientManager {
                 break;
             case 'nick':
                 result = handleNickname(sender, command.args[0], this)
+                break;
+            case 'quit':
+                result = handleQuit(sender, this)
                 break;
             case 'error':
                 result.save = false
