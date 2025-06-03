@@ -7,19 +7,18 @@ export class Client {
   address: string | undefined
   port: number | undefined
   clientManager: ClientManager
-  id: number
-  nickname: string
+  id: number = -1
+  nickname: string = ''
+  authenticated: boolean = false
 
-  constructor(socket: net.Socket, id: number, clientManager: ClientManager) {
+  constructor(socket: net.Socket, clientManager: ClientManager) {
     this.socket = socket
     this.address = socket.remoteAddress
     this.port = socket.remotePort
     this.clientManager = clientManager
-    this.id = id
-    this.nickname = `User${this.id}`
 
     this.log('Client connected')
-    this.socket.write(`Welcome, ${this.nickname}\n`)
+    this.socket.write(`Welcome, guest!\n Please login using your nickname. If you don't have an account leave the nickname empty and a random one will be assigned to you.\n`)
 
     socket.on('close', () => {
       this.log('Client disconnected')

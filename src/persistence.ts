@@ -8,7 +8,7 @@ export const saveState = async (chatState: ChatState) => {
     try {
         await fs.writeFile(databasePath, JSON.stringify(chatState))
     } catch (e) {
-        console.error('Could not save state to file')
+        console.error(`${(e as Error).name}: ${(e as Error).message}`)
     }
 }
 
@@ -20,7 +20,7 @@ export const loadState = async () => {
     } catch (e: unknown) {
         console.error(`${(e as Error).name}: ${(e as Error).message}`)
         console.log('Initializing with empty state')
-        data = { nextId: 0 }
+        data = { nextId: 0, users: [] }
     }
 
     return data
