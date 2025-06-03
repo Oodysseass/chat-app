@@ -1,13 +1,19 @@
-import { type CommandPayload } from "./types"
+import { type CommandPayload, Command} from "./types"
 
 export const handleRequest = (req: string): CommandPayload => {
-    if (req[0] === '/') {
-        const reqPayload = req.split(' ')
-        if (reqPayload.length < 2) {
-            return { name: 'error', args: reqPayload }
-        } else {
-            return { name: reqPayload[0] ?? '', args: reqPayload.slice(1) }
-        }
+    if (!req.startsWith('/')) {
+        return { name: '', args: [req] }
     }
-    return { name: '', args: [req]}
+
+    const reqPayload = req.split(' ')
+    const rawName = reqPayload[0]?.slice(1) ?? ''
+    const args = reqPayload.slice(1)
+
+    if (rawName in Command) {
+        const key = rawName as keyof typeof Command;
+        const name = Command[key]
+        return { name, args }
+    }
+
+    return { name: 'error', args: [req] }
 }

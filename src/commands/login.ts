@@ -1,45 +1,37 @@
 import { Client } from '../client'
 import { ClientManager } from '../clientmanager'
-import { formatSystem } from '../formatter'
+import type { CommandResult } from '../types'
 
-export const handleLogin = (sender: Client, nickname: string | undefined, clientManager: ClientManager) => {
+export const handleLogin = (sender: Client, nickname: string | undefined, clientManager: ClientManager): CommandResult => {
+    const result: CommandResult = { save: false}
     if (sender.authenticated) {
-        sender.socket.write(formatSystem(`Received command /login but client is already logged in`))
-        return
+        result.userMsg = `Received command "/login" but client is already logged in`
+        return result
     }
 
     if (typeof nickname === 'undefined') {
-        console.error(`Received command "/login" but did not receive nickname`)
-        sender.socket.write(formatSystem(`Received command "/login" but did not receive nickname`))
-        return
+        sender.authenticated = true
+        sender.id = clientManager.nextId++
+        sender.nickname = `User${sender.id}`
+        clientManager.updateClient(sender)
+        clientManager.addUser(sender)
+        result.save = true
+        result.userMsg = `Logged in as ${sender.nickname}`
+        result.broadcastMsg = `${sender.nickname} is now online`
+        return result
     }
 
-    if (nickname.length < 1) {
-        let c = sender
-        c.authenticated = true
-        c.id = clientManager.nextId++
-        c.nickname = `User${c.id}`
-        clientManager.updateClient(c)
-        clientManager.addUser(c)
-        sender.socket.write(formatSystem(`Logged in as ${c.nickname}`))
-        clientManager.clientBroadcast(c, `${c.nickname} is now online`)
-        return
-    }
-
-    let client = clientManager.findClientBySocket(sender.socket)
     let user = clientManager.findUserByNickname(nickname)
-    if (user && client) {
-        client.id = user.id
-        client.authenticated = true
-        client.nickname = user.nickname
-        clientManager.updateClient(client)
-        sender.socket.write(formatSystem(`Logged in as ${client.nickname}`))
-        clientManager.clientBroadcast(client, `${client.nickname} is now online`)
+    if (user) {
+        sender.id = user.id
+        sender.authenticated = true
+        sender.nickname = user.nickname
+        clientManager.updateClient(sender)
+        result.userMsg = `Logged in as ${sender.nickname}`
+        result.broadcastMsg = `${sender.nickname} is now online`
     } else {
-        if (!client) console.error(`Received log in request from "${sender.getAddr()}" but could not find client`)
-        else sender.socket.write(formatSystem(`Received log in request from "${nickname}" but user is not registered`))
-        return
+        result.userMsg = `Received log in request from "${nickname}" but user is not registered`
     }
 
-    return
+    return result
 }

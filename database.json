@@ -1,1 +1,17 @@
-{"nextId":2,"users":[{"id":0,"nickname":"User0"},{"id":1,"nickname":"yo"}]}
+{
+  "nextId": 3,
+  "users": [
+    {
+      "id": 0,
+      "nickname": "nickname"
+    },
+    {
+      "id": 1,
+      "nickname": "skatakia"
+    },
+    {
+      "id": 2,
+      "nickname": "yoyoyoyoyo"
+    }
+  ]
+}

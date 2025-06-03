@@ -2,11 +2,11 @@ import fs from 'fs/promises'
 import path from 'path'
 import { type ChatState } from './types'
 
-const databasePath = path.resolve(__dirname, '../database.json')
+const databasePath = path.resolve(process.cwd(), 'database.json')
 
 export const saveState = async (chatState: ChatState) => {
     try {
-        await fs.writeFile(databasePath, JSON.stringify(chatState))
+        await fs.writeFile(databasePath, JSON.stringify(chatState, null, 2))
     } catch (e) {
         console.error(`${(e as Error).name}: ${(e as Error).message}`)
     }

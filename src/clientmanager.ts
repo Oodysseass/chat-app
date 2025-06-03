@@ -2,7 +2,7 @@ import net from 'net'
 import { Client } from './client'
 import { handleRequest } from './router'
 import { formatChat, formatSystem } from './formatter'
-import { type CommandPayload, type ChatState, type ChatUser } from './types'
+import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from './types'
 import { handleNickname } from './commands/nick'
 import { handleLogin } from './commands/login'
 import { saveState } from './persistence'
@@ -18,19 +18,26 @@ export class ClientManager {
     }
 
     addClient(socket: net.Socket) {
-        this.clients.push(new Client(socket, this))
+        const client = new Client(socket)
+        client.socket.write(formatSystem(`Welcome, guest!\n Please login using your nickname. If you don't have an account leave the nickname empty and a random one will be assigned to you.\n`))
+
+        client.socket.on('close', () => {
+            client.log('Client disconnected')
+            this.removeClient(client)
+        })
+
+        client.socket.on('data', (data) => { client.handleMsg(data.toString()) })
+        client.on('message', message => this.handleMessage(client, message))
+
+        this.clients.push(client)
     }
 
     removeClient(client: Client) {
         this.clients = this.clients.filter(c => c.socket !== client.socket)
     }
 
-    updateClient(client: Client, save = false) {
+    updateClient(client: Client) {
         this.clients = this.clients.map(c => c.socket === client.socket ? client : c)
-        if (save) {
-            this.users = this.users.map(user => user.id === client.id ? { id: user.id, nickname: client.nickname } : user)
-            saveState({ nextId: this.nextId, users: this.users })
-        }
     }
 
     addUser(client: Client) {
@@ -38,46 +45,47 @@ export class ClientManager {
         saveState({ nextId: this.nextId, users: this.users })
     }
 
+    updateUser(client: Client) {
+        this.users = this.users.map(user => user.id !== client.id ? user : { id: user.id, nickname: client.nickname })
+        saveState({ nextId: this.nextId, users: this.users })
+    }
+
     handleMessage(sender: Client, message: string) {
         const command: CommandPayload = handleRequest(message)
 
-        if (command.name !== '/login' && !sender.authenticated) {
-            sender.socket.write(formatSystem(`Received command ${command.name} but user is not logged in`))
+        if (command.name !== 'login' && !sender.authenticated) {
+            sender.socket.write(formatSystem(`Received command "${command.name}" but user is not logged in`))
             return
         }
 
+        let result: CommandResult = { save: false }
         switch(command.name) {
-            case '/login':
-                handleLogin(sender, command.args[0], this)
+            case 'login':
+                result = handleLogin(sender, command.args[0], this)
                 break;
-            case '/nick':
-                handleNickname(sender, command.args[0], this)
+            case 'nick':
+                result = handleNickname(sender, command.args[0], this)
                 break;
             case 'error':
-                sender.socket.write(formatSystem(`Error: ${command.args.join(' ')}`))
+                result.save = false
+                result.userMsg = `Error: ${command.args.join(' ')}`
                 break;
             default:
-                this.clientBroadcast(sender, command.args.join(' '))
+                result.broadcastMsg = command.args.join(' ')
                 break;
         }
+
+        if (result.save) saveState({ nextId: this.nextId, users: this.users })
+        if (result.userMsg) sender.socket.write(formatSystem(result.userMsg))
+        if (result.broadcastMsg) this.broadcastToAllExcept(sender, result.broadcastMsg)
     }
 
-    clientBroadcast(sender: Client, message: string) {
+    broadcastToAllExcept(sender: Client, message: string) {
         this.clients
             .filter(c => c.socket !== sender.socket)
             .forEach(c => c.authenticated ? c.socket.write(formatChat(sender.nickname, message)) : null)
     }
 
-    systemBroadcast(message: string) {
-        this.clients
-            .forEach(c => c.authenticated ? c.socket.write(formatSystem(message)) : null)
-    }
-
-    findClientBySocket(socket: net.Socket): Client | undefined {
-        return this.clients
-                    .find(c => c.socket === socket)
-    }
-    
     findUserByNickname(nickname: string): ChatUser | undefined {
         return this.users
                     .find(user => user.nickname === nickname)

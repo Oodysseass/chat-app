@@ -1,6 +1,17 @@
+export enum Command {
+    nick = 'nick',
+    login = 'login',
+}
+
 export interface CommandPayload {
-    name: string,
+    name: Command | 'error' | '',
     args: string[]
+}
+
+export interface CommandResult {
+    save: boolean,
+    userMsg?: string,
+    broadcastMsg?: string,
 }
 
 export interface ChatUser {
