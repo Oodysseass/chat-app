@@ -2,7 +2,7 @@ import { type CommandPayload, Command} from "./types"
 
 export const handleRequest = (req: string): CommandPayload => {
     if (!req.startsWith('/')) {
-        return { name: '', args: [req] }
+        return { name: 'broadcast', args: [req] }
     }
 
     const reqPayload = req.split(' ')

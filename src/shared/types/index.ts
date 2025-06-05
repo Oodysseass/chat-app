@@ -5,7 +5,7 @@ export enum Command {
 }
 
 export interface CommandPayload {
-    name: Command | 'error' | '',
+    name: Command | 'error' | 'broadcast',
     args: string[]
 }
 

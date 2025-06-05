@@ -1,11 +1,11 @@
 import net from 'net'
 import { Client } from './client'
-import { handleRequest } from './router'
-import { formatChat, formatSystem } from './formatter'
-import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from './types'
-import { handleNickname } from './commands/nick'
-import { handleLogin } from './commands/login'
-import { handleQuit } from './commands/quit'
+import { handleRequest } from '../shared/router'
+import { formatChat, formatSystem } from '../shared/formatter'
+import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from '../shared/types'
+import { handleNickname } from '../commands/nick'
+import { handleLogin } from '../commands/login'
+import { handleQuit } from '../commands/quit'
 import { saveState } from './persistence'
 
 export class ClientManager {
@@ -20,7 +20,7 @@ export class ClientManager {
 
     addClient(socket: net.Socket) {
         const client = new Client(socket)
-        client.socket.write(formatSystem(`Welcome, guest!\n Please login using your nickname. If you don't have an account leave the nickname empty and a random one will be assigned to you.\n`))
+        client.socket.write(formatSystem(`Welcome, guest!\n Please login using your nickname. If you don't have an account leave the nickname empty and a random one will be assigned to you.`))
 
         client.socket.on('close', () => {
             client.log('Client disconnected')

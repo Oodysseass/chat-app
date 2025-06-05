@@ -4,9 +4,11 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun --hot src/index.ts",
-    "build": "bun build ./src/index.ts --outdir ./dist --target node",
-    "start": "bun run build && node dist/index.js"
+    "dev:server": "bun --hot src/server/index.ts",
+    "dev:cli":    "bun --hot src/cli/cli.ts",
+    "build": "bun build src/server/index.ts --outdir dist/server --target node && bun build src/cli/cli.ts --outdir dist/cli --target node",
+    "start:server": "bun run build && node dist/server/index.js",
+    "start:cli": "bun run build && node dist/cli/cli.js"
   },
   "devDependencies": {
     "@types/bun": "latest"

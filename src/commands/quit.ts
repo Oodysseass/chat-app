@@ -1,6 +1,6 @@
-import { Client } from '../client'
-import { ClientManager } from '../clientmanager'
-import type { CommandResult } from '../types'
+import { Client } from '../server/client'
+import { ClientManager } from '../server/clientmanager'
+import type { CommandResult } from '../shared/types'
 
 export const handleQuit = (sender: Client, clientManager: ClientManager): CommandResult => {
     sender.socket.destroy()

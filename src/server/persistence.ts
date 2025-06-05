@@ -1,6 +1,6 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { type ChatState } from './types'
+import { type ChatState } from '../shared/types'
 
 const databasePath = path.resolve(process.cwd(), 'database.json')
 
