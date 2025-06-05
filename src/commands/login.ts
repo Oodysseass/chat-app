@@ -17,7 +17,7 @@ export const handleLogin = (sender: Client, nickname: string | undefined, client
         clientManager.addUser(sender)
         result.save = true
         result.userMsg = `Logged in as ${sender.nickname}`
-        result.broadcastMsg = `${sender.nickname} is now online`
+        result.notifyMsg = `${sender.nickname} is now online`
         return result
     }
 
@@ -28,7 +28,7 @@ export const handleLogin = (sender: Client, nickname: string | undefined, client
         sender.nickname = user.nickname
         clientManager.updateClient(sender)
         result.userMsg = `Logged in as ${sender.nickname}`
-        result.broadcastMsg = `${sender.nickname} is now online`
+        result.notifyMsg = `${sender.nickname} is now online`
     } else {
         result.userMsg = `Received log in request from "${nickname}" but user is not registered`
     }

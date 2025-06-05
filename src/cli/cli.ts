@@ -1,7 +1,7 @@
 import net from 'net'
-import { createInterface, clearLine, cursorTo } from 'readline'
+import { createInterface, clearLine, cursorTo, moveCursor } from 'readline'
 import { stdin, stdout } from 'process'
-import { formatSystem } from '../shared/formatter'
+import { formatChat, formatSystem } from '../shared/formatter'
 import { completer, quit, printHelp } from './helper'
 
 const PORT = 8080
@@ -31,6 +31,7 @@ client.on('data', (data) => {
 })
 
 cli.on('SIGINT', () => {
+    clearLine(stdout, 0)
     quit(client)
 })
 
@@ -38,19 +39,23 @@ cli.on("line", line => {
     switch (line) {
         case '/help':
             printHelp()
-            cli.prompt()
-            break
+            return
         case '/clear':
             console.clear() 
-            cli.prompt()
-            break
+            return
         case '/quit':
             quit(client)
-            break
-        default:
-            client.write(line + '\n')
-            cli.prompt()
+            return
     }
+
+    moveCursor(stdout, 0, -1)
+    clearLine(stdout, 0)
+    cursorTo(stdout, 0)
+
+    client.write(line + '\n')
+    if (!line.startsWith('/')) console.log(formatChat('You', line))
+
+    cli.prompt()
 })
 
 client.connect( { port: PORT, host: HOST } )

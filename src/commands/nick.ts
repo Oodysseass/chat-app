@@ -25,7 +25,7 @@ export const handleNickname = (sender: Client, nickname: string | undefined, cli
     clientManager.updateUser(sender)
     result.save = true
     result.userMsg = `You are now known as ${sender.nickname}`
-    result.broadcastMsg = `${prevNickname} is now known as ${sender.nickname}`
+    result.notifyMsg = `${prevNickname} is now known as ${sender.nickname}`
 
     return result
 }

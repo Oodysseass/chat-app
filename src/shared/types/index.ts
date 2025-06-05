@@ -13,6 +13,7 @@ export interface CommandResult {
     save: boolean,
     userMsg?: string,
     broadcastMsg?: string,
+    notifyMsg?: string,
 }
 
 export interface ChatUser {

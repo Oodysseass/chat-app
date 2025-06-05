@@ -1,11 +1,10 @@
 import net from 'net'
 import { Client } from './client'
 import { handleRequest } from '../shared/router'
-import { formatChat, formatSystem } from '../shared/formatter'
+import { formatChat, formatNotification, formatSystem } from '../shared/formatter'
 import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from '../shared/types'
 import { handleNickname } from '../commands/nick'
 import { handleLogin } from '../commands/login'
-import { handleQuit } from '../commands/quit'
 import { saveState } from './persistence'
 
 export class ClientManager {
@@ -24,6 +23,7 @@ export class ClientManager {
 
         client.socket.on('close', () => {
             client.log('Client disconnected')
+            this.broadcastNotification(client, `${client.nickname} is now offline`)
             this.removeClient(client)
         })
 
@@ -54,7 +54,7 @@ export class ClientManager {
     handleMessage(sender: Client, message: string) {
         const command: CommandPayload = handleRequest(message)
 
-        if (command.name !== 'login' && !sender.authenticated) {
+        if (command.name !== 'error' && command.name !== 'login' && !sender.authenticated) {
             sender.socket.write(formatSystem(`Received command "${command.name}" but user is not logged in`))
             return
         }
@@ -67,9 +67,6 @@ export class ClientManager {
             case 'nick':
                 result = handleNickname(sender, command.args[0], this)
                 break;
-            case 'quit':
-                result = handleQuit(sender, this)
-                break;
             case 'error':
                 result.save = false
                 result.userMsg = `Error: ${command.args.join(' ')}`
@@ -81,10 +78,17 @@ export class ClientManager {
 
         if (result.save) saveState({ nextId: this.nextId, users: this.users })
         if (result.userMsg) sender.socket.write(formatSystem(result.userMsg))
-        if (result.broadcastMsg) this.broadcastToAllExcept(sender, result.broadcastMsg)
+        if (result.notifyMsg) this.broadcastNotification(sender, result.notifyMsg)
+        if (result.broadcastMsg) this.broadcastMessage(sender, result.broadcastMsg)
     }
 
-    broadcastToAllExcept(sender: Client, message: string) {
+    broadcastNotification(sender: Client, message: string) {
+        this.clients
+            .filter(c => c.socket !== sender.socket)
+            .forEach(c => c.authenticated ? c.socket.write(formatNotification(message)) : null)
+    }
+
+    broadcastMessage(sender: Client, message: string) {
         this.clients
             .filter(c => c.socket !== sender.socket)
             .forEach(c => c.authenticated ? c.socket.write(formatChat(sender.nickname, message)) : null)

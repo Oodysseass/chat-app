@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev:server": "bun --hot src/server/index.ts",
-    "dev:cli":    "bun --hot src/cli/cli.ts",
+    "dev:cli": "bun --hot src/cli/cli.ts",
     "build": "bun build src/server/index.ts --outdir dist/server --target node && bun build src/cli/cli.ts --outdir dist/cli --target node",
     "start:server": "bun run build && node dist/server/index.js",
     "start:cli": "bun run build && node dist/cli/cli.js"
@@ -15,5 +15,8 @@
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "chalk": "^5.4.1"
   }
 }
