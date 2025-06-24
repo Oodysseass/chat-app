@@ -1,3 +1,5 @@
+import type { Room } from "../../app/room"
+
 export enum Command {
     nick = 'nick',
     login = 'login',
@@ -24,15 +26,22 @@ export interface CommandResult {
 export interface ChatUser {
     id: number,
     nickname: string
+    online: boolean
 }
 
-export interface ChatRoom {
+export interface SavedUser {
+    id: number,
+    nickname: string
+}
+
+export interface SavedRoom {
+    savedUsers: SavedUser[],
     name: string,
     chatHistory: string[]
 }
 
-export interface AppState {
-    rooms: ChatRoom[],
+export interface SavedState {
+    savedRooms: SavedRoom[],
     nextId: number,
-    users: ChatUser[]
+    savedUsers: SavedUser[]
 }

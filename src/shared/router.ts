@@ -1,6 +1,6 @@
 import { type CommandPayload, Command} from "./types"
 
-export const handleRequest = (req: string): CommandPayload => {
+export const parseRequest = (req: string): CommandPayload => {
     if (!req.startsWith('/')) {
         return { name: 'broadcast', args: [req] }
     }

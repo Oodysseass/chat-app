@@ -12,3 +12,7 @@ export const formatSystem = (text: string): string => {
 export const formatNotification = (text: string): string => {
     return chalk.cyan(`* ${text} *\n`)
 }
+
+export const formatError = (text: string): string => {
+    return chalk.red(`! ${text} !\n`)
+}

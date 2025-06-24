@@ -1,12 +1,12 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { type AppState } from '../shared/types'
+import type { SavedState } from '../shared/types'
 
 const databasePath = path.resolve(process.cwd(), 'database.json')
 
-export const saveState = async (chatState: AppState) => {
+export const saveState = async (state: SavedState) => {
     try {
-        await fs.writeFile(databasePath, JSON.stringify(chatState, null, 2))
+        await fs.writeFile(databasePath, JSON.stringify(state, null, 2))
     } catch (e) {
         console.error(`${(e as Error).name}: ${(e as Error).message}`)
     }
@@ -20,7 +20,7 @@ export const loadState = async () => {
     } catch (e: unknown) {
         console.error(`${(e as Error).name}: ${(e as Error).message}`)
         console.log('Initializing with empty state')
-        data = { nextId: 0, users: [], rooms: [] }
+        data = { nextId: 0, savedUsers: [], savedRooms: [] }
     }
 
     return data
