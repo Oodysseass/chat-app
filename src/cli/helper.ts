@@ -22,7 +22,7 @@ export const printHelp = () => {
     console.log(`4. /join <room> : join room <room>`)
     console.log(`5. /leave : leave room`)
     console.log(`6. /users : view participants of room`)
-    console.log(`7. /msg <nickname> : send private message to user <nickname>`)
+    console.log(`7. /msg <nickname> <message> : send private message to user <nickname>`)
     console.log(`8. /nick <nickname> : change your nickname to <nick>`)
     console.log(`9. /clear : clear window`)
     console.log(`10. /quit : log out and quit window`)

@@ -1,8 +1,8 @@
 import chalk from "chalk"
 
-export const formatChat = (senderNickname: string, message: string): string => {
+export const formatChat = (senderNickname: string, message: string, roomName = 'DM'): string => {
     const date = new Date
-    return `${chalk.green(`[${date.toLocaleDateString()} ${date.toLocaleTimeString()}]`)} ${chalk.cyan(`${senderNickname}`)}: ${message}\n`
+    return `${chalk.green(`[${date.toLocaleDateString()} ${date.toLocaleTimeString()}]`)} ${chalk.red(roomName)} ${chalk.cyan(`${senderNickname}`)}: ${message}\n`
 }
 
 export const formatSystem = (text: string): string => {

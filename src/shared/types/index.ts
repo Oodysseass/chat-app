@@ -1,7 +1,12 @@
 export enum Command {
     nick = 'nick',
     login = 'login',
-    quit = 'quit'
+    quit = 'quit',
+    msg = 'msg',
+    join = 'join',
+    leave = 'leave',
+    rooms = 'rooms',
+    users = 'users'
 }
 
 export interface CommandPayload {
@@ -21,7 +26,13 @@ export interface ChatUser {
     nickname: string
 }
 
-export interface ChatState {
+export interface ChatRoom {
+    name: string,
+    chatHistory: string[]
+}
+
+export interface AppState {
+    rooms: ChatRoom[],
     nextId: number,
     users: ChatUser[]
 }

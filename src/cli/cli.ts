@@ -53,7 +53,6 @@ cli.on("line", line => {
     cursorTo(stdout, 0)
 
     client.write(line + '\n')
-    if (!line.startsWith('/')) console.log(formatChat('You', line))
 
     cli.prompt()
 })

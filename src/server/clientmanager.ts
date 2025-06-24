@@ -1,18 +1,26 @@
 import net from 'net'
 import { Client } from './client'
+import { Room } from './room'
 import { handleRequest } from '../shared/router'
-import { formatChat, formatNotification, formatSystem } from '../shared/formatter'
-import { type CommandPayload, type ChatState, type ChatUser, type CommandResult } from '../shared/types'
+import { formatNotification, formatSystem } from '../shared/formatter'
+import { type CommandPayload, type AppState, type ChatUser, type CommandResult } from '../shared/types'
 import { handleNickname } from '../commands/nick'
 import { handleLogin } from '../commands/login'
+import { handleMsg } from '../commands/msg'
+import { handleRooms } from '../commands/rooms'
+import { handleUsers } from '../commands/users'
+import { handleJoin } from '../commands/join'
+import { handleLeave } from '../commands/leave'
 import { saveState } from './persistence'
 
 export class ClientManager {
     clients: Client[] = []
+    rooms: Room[]
     users: ChatUser[]
     nextId: number
 
-    constructor(state: ChatState) {
+    constructor(state: AppState) {
+        this.rooms = state.rooms.map(r => new Room(r.name, r.chatHistory))
         this.nextId = state.nextId
         this.users = state.users
     }
@@ -43,12 +51,17 @@ export class ClientManager {
 
     addUser(client: Client) {
         this.users.push({ id: client.id, nickname: client.nickname })
-        saveState({ nextId: this.nextId, users: this.users })
+        this.save()
     }
 
     updateUser(client: Client) {
         this.users = this.users.map(user => user.id !== client.id ? user : { id: user.id, nickname: client.nickname })
-        saveState({ nextId: this.nextId, users: this.users })
+        this.save()
+    }
+
+    save() {
+        const rooms = this.rooms.map(r => ({ name: r.name, chatHistory: r.chatHistory }))
+        saveState({ rooms, nextId: this.nextId, users: this.users})
     }
 
     handleMessage(sender: Client, message: string) {
@@ -63,23 +76,38 @@ export class ClientManager {
         switch(command.name) {
             case 'login':
                 result = handleLogin(sender, command.args[0], this)
-                break;
+                break
             case 'nick':
                 result = handleNickname(sender, command.args[0], this)
-                break;
+                break
+            case 'msg':
+                result = handleMsg(sender, command.args, this)
+                break
+            case 'rooms':
+                result = handleRooms(this.rooms)
+                break
+            case 'join':
+                result = handleJoin(sender, command.args[0], this.rooms)
+                break
+            case 'leave':
+                result = handleLeave(sender, this)
+                break
+            case 'users':
+                result = handleUsers(sender, this.rooms)
+                break
             case 'error':
-                result.save = false
                 result.userMsg = `Error: ${command.args.join(' ')}`
-                break;
+                break
             default:
-                result.broadcastMsg = command.args.join(' ')
-                break;
+                const room = this.findRoomOfClient(sender)
+                if (room) room.sendMessage(sender, command.args.join(' '))
+                else result.userMsg = `You are not in any room to send a message`
+                break
         }
 
-        if (result.save) saveState({ nextId: this.nextId, users: this.users })
+        if (result.save) this.save()
         if (result.userMsg) sender.socket.write(formatSystem(result.userMsg))
         if (result.notifyMsg) this.broadcastNotification(sender, result.notifyMsg)
-        if (result.broadcastMsg) this.broadcastMessage(sender, result.broadcastMsg)
     }
 
     broadcastNotification(sender: Client, message: string) {
@@ -88,10 +116,19 @@ export class ClientManager {
             .forEach(c => c.authenticated ? c.socket.write(formatNotification(message)) : null)
     }
 
-    broadcastMessage(sender: Client, message: string) {
-        this.clients
-            .filter(c => c.socket !== sender.socket)
-            .forEach(c => c.authenticated ? c.socket.write(formatChat(sender.nickname, message)) : null)
+    findRoomByName(roomName: string) {
+        return this.rooms
+                    .find(r => r.name === roomName)
+    }
+
+    findRoomOfClient(client: Client): Room | undefined {
+        return this.rooms
+                    .find(r => r.clients.some(c => c.nickname === client.nickname) )
+    }
+
+    findClientByNickname(nickname: string): Client | undefined {
+        return this.clients
+                    .find(c => c.nickname === nickname)
     }
 
     findUserByNickname(nickname: string): ChatUser | undefined {
