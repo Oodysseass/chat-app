@@ -1,7 +1,7 @@
 import net from 'net'
 import { createInterface, clearLine, cursorTo, moveCursor } from 'readline'
 import { stdin, stdout } from 'process'
-import { formatChat, formatSystem } from '../shared/formatter'
+import { formatSystem } from '../shared/formatter'
 import { completer, quit, printHelp } from './helper'
 
 const PORT = 8080
