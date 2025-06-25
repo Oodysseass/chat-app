@@ -1,72 +1,75 @@
 import type { ChatUser } from "../shared/types"
-import { formatSystem, formatChat, formatNotification, formatError } from "../shared/formatter"
+import { formatChat, formatNotification, formatError } from "../shared/formatter"
 import type { ChatApp } from "./chatapp"
 
 export class Room {
-    users: ChatUser[]
+    userIds: number[]
     name: string
     chatHistory: string[]
     chatApp: ChatApp
 
-    constructor(users: ChatUser[], name: string, chatHistory: string[], chatApp: ChatApp) {
-        this.users = users
+    constructor(userIds: number[], name: string, chatHistory: string[], chatApp: ChatApp) {
+        this.userIds = userIds
         this.name = name
         this.chatHistory = chatHistory
         this.chatApp = chatApp
     }
 
-    addUser(user: ChatUser) {
-        if (this.isUserInRoom(user.id)) {
+    addUser(id: number) {
+        if (this.isUserInRoom(id)) {
             const answer = `You are already in ${this.name}`
-            this.chatApp.sendToId(user.id, formatError(answer))
+            this.chatApp.sendToId(id, formatError(answer))
             return
         }
-        this.users.push(user)
+        this.userIds.push(id)
 
         const answer = `You have joined ${this.name}`
-        const notification = `${user.nickname} has joined the room`
+        const notification = `${this.chatApp.findUserById(id)?.nickname} has joined the room`
 
-        this.sendHistory(user)
-        this.chatApp.sendToId(user.id, formatNotification(answer))
-        this.chatApp.sendToAllExcept(user.id, formatNotification(notification))
+        this.sendHistory(id)
+        this.chatApp.sendToId(id, formatNotification(answer))
+        this.chatApp.sendToIdsExcept(this.userIds, id, formatNotification(notification))
     }
 
-    removeUser(user: ChatUser) {
-        if (!this.isUserInRoom(user.id)) {
+    removeUser(id: number) {
+        if (!this.isUserInRoom(id)) {
             const answer = `You are not subscribed to ${this.name}`
-            this.chatApp.sendToId(user.id, formatError(answer))
+            this.chatApp.sendToId(id, formatError(answer))
             return
         }
 
-        this.users = this.users.filter(u => u.nickname !== user.nickname)
+        this.userIds = this.userIds.filter(i => i !== id)
 
         const answer = `You have left ${this.name}`
-        const notification = `${user.nickname} has left the room`
-        this.chatApp.sendToId(user.id, formatNotification(answer))
-        this.chatApp.sendToAllExcept(user.id, formatNotification(notification))
+        const notification = `${this.chatApp.findUserById(id)?.nickname} has left the room`
+        this.chatApp.sendToId(id, formatNotification(answer))
+        this.chatApp.sendToIdsExcept(this.userIds, id, formatNotification(notification))
     }
 
     isUserInRoom(id: number) {
-        return this.users.some(u => u.id === id)
+        return this.userIds.some(i => i === id)
     }
 
-    sendMessage(user: ChatUser, message: string) {
-        if (!this.isUserInRoom(user.id)) {
+    sendMessage(id: number, message: string) {
+        if (!this.isUserInRoom(id)) {
             let answer = `You do not have access to this room`
-            this.chatApp.sendToId(user.id, formatError(answer))
+            this.chatApp.sendToId(id, formatError(answer))
             answer = `Use "/join ${this.name}" in order to send and receive messages for this room`
-            this.chatApp.sendToId(user.id, formatError(answer))
+            this.chatApp.sendToId(id, formatError(answer))
             return
         }
 
-        const chatMessage = formatChat(user.nickname, message, this.name)
-        const myMessage = formatChat('You', message, this.name)
-        this.chatApp.sendToAllExcept(user.id, chatMessage)
-        this.chatApp.sendToId(user.id, myMessage)
-        this.chatHistory.push(chatMessage)
+        const senderNickname = this.chatApp.findUserById(id)?.nickname
+        if (typeof senderNickname !== 'undefined') {
+            const chatMessage = formatChat(senderNickname, message, this.name)
+            const myMessage = formatChat('You', message, this.name)
+            this.chatApp.sendToIdsExcept(this.userIds, id, chatMessage)
+            this.chatApp.sendToId(id, myMessage)
+            this.chatHistory.push(chatMessage)
+        }
     }
 
-    sendHistory(user: ChatUser) {
-        this.chatHistory.forEach(msg => this.chatApp.sendToId(user.id, msg))
+    sendHistory(id: number) {
+        this.chatHistory.forEach(msg => this.chatApp.sendToId(id, msg))
     }
 }

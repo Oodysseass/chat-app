@@ -35,7 +35,7 @@ export interface SavedUser {
 }
 
 export interface SavedRoom {
-    savedUsers: SavedUser[],
+    ids: number[],
     name: string,
     chatHistory: string[]
 }

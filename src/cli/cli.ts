@@ -39,21 +39,23 @@ cli.on("line", line => {
     switch (line) {
         case '/help':
             printHelp()
-            return
+            break
         case '/clear':
             console.clear() 
-            return
+            break
         case '/quit':
             quit(client)
-            return
+            break
+        default:
+            if (line.startsWith('/join') || line.startsWith('/leave'))
+                console.clear()
+
+            moveCursor(stdout, 0, -1)
+            clearLine(stdout, 0)
+            cursorTo(stdout, 0)
+
+            client.write(line + '\n')
     }
-
-    moveCursor(stdout, 0, -1)
-    clearLine(stdout, 0)
-    cursorTo(stdout, 0)
-
-    client.write(line + '\n')
-
     cli.prompt()
 })
 

@@ -13,7 +13,10 @@ export class ClientManager {
 
     initializeChatApp() {
         this.chatApp.on('message', (receiverId: number, message: string) => {
-            this.findClientById(receiverId)?.socket.write(message)
+            const client = this.findClientById(receiverId)
+            if (client) {
+                client.socket.write(message)
+            }
         })
         this.chatApp.on('quit', (id: number) => {
             const client = this.findClientById(id)

@@ -43,11 +43,18 @@ export class ChatApp extends EventEmitter {
         if (user) {
             sender.id = user.id
             sender.authenticated = true
+            user.online = true
 
             const answer = `Logged in as ${nickname}`
             const notification = `${nickname} is now online`
-            this.sendToId(sender.id, formatSystem(answer))
-            this.sendToAllExcept(sender.id, formatNotification(notification))
+            this.sendToId(user.id, formatSystem(answer))
+
+            const room = this.rooms.find(r => r.isUserInRoom(user.id))
+            if (typeof room !== 'undefined') {
+                room.sendHistory(user.id)
+                this.sendToIdsExcept(room.userIds, user.id, formatNotification(notification))
+                this.sendToId(user.id, formatSystem(`You have joined ${room.name}`))
+            }
         } else {
             const answer = `Received log in request from "${nickname}" but user is not registered`
             this.sendToId(sender.id, formatError(answer))
@@ -81,6 +88,8 @@ export class ChatApp extends EventEmitter {
             const notification = `${prevNickname} is now known as ${nickname}`
             this.sendToId(id, formatSystem(answer))
             this.sendToAllExcept(id, formatNotification(notification))
+            
+            this.save()
         }
     }
 
@@ -152,8 +161,9 @@ export class ChatApp extends EventEmitter {
         }
 
         let answer = '\n'
-        for (let user of room.users) {
-            answer += user.nickname + ': ' + (user.online ? 'online' : 'offline') + '\n'
+        for (let id of room.userIds) {
+            let user = this.findUserById(id)
+            answer += user?.nickname + ': ' + (user?.online ? 'online' : 'offline') + '\n'
         }
 
         this.sendToId(id, answer)
@@ -178,7 +188,7 @@ export class ChatApp extends EventEmitter {
                 this.sendToId(id, formatError(answer))
                 return
             }
-            previousRoom.removeUser(user)
+            previousRoom.removeUser(id)
         }
 
         let room = this.rooms.find(r => r.name === roomName)
@@ -188,7 +198,7 @@ export class ChatApp extends EventEmitter {
             const answer = `Room "${roomName}" succesfully created`
             this.sendToId(id, formatSystem(answer))
         }
-        room.addUser(user)
+        room.addUser(id)
         this.save()
     }
 
@@ -205,7 +215,8 @@ export class ChatApp extends EventEmitter {
             return
         }
 
-        room.removeUser(user)
+        room.removeUser(id)
+        this.save()
     }
 
     handleRoomMessage(id: number, message: string) {
@@ -221,7 +232,8 @@ export class ChatApp extends EventEmitter {
             return
         }
 
-        room.sendMessage(user, message)
+        room.sendMessage(id, message)
+        this.save()
     }
 
     sendToId(id: number, message: string) {
@@ -232,6 +244,13 @@ export class ChatApp extends EventEmitter {
         for (let user of this.users) {
             if (user.online && user.id !== id)
                 this.emit('message', user.id, message)
+        }
+    }
+
+    sendToIdsExcept(ids: number[], id: number, message: string) {
+        for (let i of ids) {
+            if (this.findUserById(i)?.online && i !== id)
+                this.emit('message', i, message)
         }
     }
 
@@ -259,12 +278,10 @@ export class ChatApp extends EventEmitter {
     }
 
     roomToSaved(room: Room): SavedRoom {
-        const savedUsers = room.users.map(u => this.chatUserToSaved(u))
-        return { savedUsers, name: room.name, chatHistory: room.chatHistory }
+        return { ids: room.userIds, name: room.name, chatHistory: room.chatHistory }
     }
 
     savedToRoom(room: SavedRoom): Room {
-        const users = room.savedUsers.map(u => this.savedToChatUser(u))
-        return new Room(users, room.name, room.chatHistory, this)
+        return new Room(room.ids, room.name, room.chatHistory, this)
     }
 }

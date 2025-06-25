@@ -23,7 +23,7 @@ export class Client {
 
     initializeSocket() {
         this.socket.write(formatSystem(`Welcome, guest!\nPlease login using your nickname.\nIf you don't have an account leave the nickname empty and a random one will be assigned to you.`))
-        this.socket.on('close', () => this.chatApp.handleDisconnect(this.id))
+        this.socket.on('close', () => this.chatApp.handleQuit(this.id))
         this.socket.on('data', (data) => this.handleMsg(data.toString()))
         this.log('Client connected')
     }
